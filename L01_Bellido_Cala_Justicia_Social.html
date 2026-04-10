@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Profe Cota & Maestros Sinaloa — Simulador</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1a1a2e; --ink-soft: #4a4a6a; --ink-muted: #8a8aaa;
+    --paper: #fafaf7; --accent: #7b2d8b; --accent-light: #f3e8f7;
+    --success: #2d6a4f; --success-light: #e8f5ee;
+    --gold: #c9933a; --gold-light: #fdf3e3;
+    --border: #ddd8cc; --shadow: 0 2px 20px rgba(26,26,46,0.08);
+    --shadow-hover: 0 8px 40px rgba(26,26,46,0.14);
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+  header { background: var(--ink); color: var(--paper); padding: 1.2rem 2rem; display: flex; align-items: center; gap: 1.2rem; position: sticky; top: 0; z-index: 100; border-bottom: 3px solid var(--accent); }
+  .header-icon { width: 44px; height: 44px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .header-title { font-family: 'Playfair Display', serif; font-size: 1.15rem; font-weight: 600; line-height: 1.2; }
+  .header-sub { font-size: 0.75rem; color: #aaaacc; margin-top: 2px; font-weight: 300; }
+  .header-stats { margin-left: auto; text-align: right; }
+  .stat-num { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 600; color: var(--gold); }
+  .stat-label { font-size: 0.7rem; color: #aaaacc; text-transform: uppercase; letter-spacing: 0.06em; }
+  .lecture-banner { background: var(--accent-light); border-left: 4px solid var(--accent); padding: 0.9rem 1.2rem; margin-bottom: 1.5rem; border-radius: 0 10px 10px 0; }
+  .lecture-num { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 500; margin-bottom: 3px; }
+  .lecture-title { font-family: 'Playfair Display', serif; font-size: 0.95rem; color: var(--ink); font-weight: 500; line-height: 1.4; }
+  .lecture-author { font-size: 0.78rem; color: var(--ink-soft); margin-top: 2px; }
+  main { flex: 1; max-width: 780px; width: 100%; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  .progress-wrap { margin-bottom: 1.8rem; }
+  .progress-meta { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; }
+  .progress-label { font-size: 0.78rem; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.07em; }
+  .progress-fraction { font-size: 0.85rem; font-weight: 500; color: var(--ink-soft); }
+  .progress-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); border-radius: 2px; transition: width 0.5s ease; }
+  .question-card { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 2rem 2rem 1.5rem; box-shadow: var(--shadow); animation: slideIn 0.35s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .q-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-light); color: var(--accent); font-size: 0.72rem; font-weight: 500; padding: 4px 10px; border-radius: 20px; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.06em; }
+  .q-topic { background: var(--gold-light); color: var(--gold); font-size: 0.72rem; font-weight: 500; padding: 4px 10px; border-radius: 20px; display: inline-block; margin-left: 6px; margin-bottom: 1rem; }
+  .situation-box { background: #f8f6ff; border: 1px solid #d8cff0; border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 1.2rem; font-size: 0.9rem; color: var(--ink-soft); line-height: 1.7; font-style: italic; }
+  .situation-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--accent); font-weight: 500; font-style: normal; margin-bottom: 0.4rem; display: block; }
+  .q-text { font-size: 1rem; font-weight: 500; line-height: 1.65; color: var(--ink); margin-bottom: 1.5rem; }
+  .options-list { display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 1.5rem; }
+  .option-btn { width: 100%; text-align: left; background: var(--paper); border: 1.5px solid var(--border); border-radius: 12px; padding: 1rem 1.2rem; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.92rem; color: var(--ink); display: flex; align-items: flex-start; gap: 1rem; transition: all 0.18s ease; line-height: 1.55; }
+  .option-btn:hover:not(:disabled) { border-color: var(--accent); background: white; transform: translateX(3px); box-shadow: var(--shadow-hover); }
+  .option-btn:disabled { cursor: default; }
+  .option-letter { width: 28px; height: 28px; min-width: 28px; border-radius: 50%; background: white; border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 500; color: var(--ink-soft); transition: all 0.18s ease; margin-top: 1px; }
+  .option-btn.selected-correct { background: var(--success-light); border-color: var(--success); }
+  .option-btn.selected-correct .option-letter { background: var(--success); border-color: var(--success); color: white; }
+  .option-btn.selected-wrong { background: #fdf0f0; border-color: #c84b31; }
+  .option-btn.selected-wrong .option-letter { background: #c84b31; border-color: #c84b31; color: white; }
+  .option-btn.show-correct { background: var(--success-light); border-color: var(--success); opacity: 0.75; }
+  .option-btn.show-correct .option-letter { background: var(--success); border-color: var(--success); color: white; }
+  .option-btn.dimmed { opacity: 0.4; }
+  .feedback-box { border-radius: 12px; padding: 1.2rem 1.4rem; margin-top: 0.5rem; display: none; animation: fadeIn 0.3s ease; border-left: 4px solid; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .feedback-box.correct-fb { background: var(--success-light); border-color: var(--success); display: block; }
+  .feedback-box.wrong-fb { background: #fdf0f0; border-color: #c84b31; display: block; }
+  .feedback-header { font-weight: 500; font-size: 0.95rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px; }
+  .feedback-header.correct-h { color: var(--success); }
+  .feedback-header.wrong-h { color: #c84b31; }
+  .feedback-body { font-size: 0.88rem; color: var(--ink-soft); line-height: 1.7; }
+  .nav-row { display: flex; gap: 1rem; margin-top: 1.5rem; }
+  .btn { padding: 0.75rem 1.6rem; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 500; cursor: pointer; border: 1.5px solid transparent; transition: all 0.18s ease; }
+  .btn-primary { background: var(--ink); color: white; display: none; }
+  .btn-primary:hover { background: #2d2d50; transform: translateY(-1px); }
+  .btn-secondary { background: white; color: var(--ink); border-color: var(--border); display: none; }
+  .btn-secondary:hover { border-color: var(--ink); }
+  .btn.visible { display: inline-flex; align-items: center; gap: 6px; }
+  #results-screen { display: none; animation: slideIn 0.4s ease; }
+  .results-card { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 2.5rem 2rem; box-shadow: var(--shadow); text-align: center; }
+  .results-score { font-family: 'Playfair Display', serif; font-size: 5rem; font-weight: 600; color: var(--ink); line-height: 1; margin-bottom: 0.3rem; }
+  .results-score span { font-size: 2rem; color: var(--ink-muted); }
+  .results-label { font-size: 0.85rem; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1.5rem; }
+  .results-msg { font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 500; margin-bottom: 0.6rem; }
+  .results-sub { font-size: 0.9rem; color: var(--ink-soft); margin-bottom: 2rem; line-height: 1.6; }
+  .results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0 2rem; }
+  .stat-box { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+  .stat-box-num { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 600; color: var(--ink); }
+  .stat-box-num.green { color: var(--success); }
+  .stat-box-num.red { color: #c84b31; }
+  .stat-box-label { font-size: 0.75rem; color: var(--ink-muted); margin-top: 2px; }
+  .btn-restart { background: var(--ink); color: white; border: none; padding: 0.85rem 2.5rem; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 500; cursor: pointer; transition: all 0.18s ease; }
+  .btn-restart:hover { background: #2d2d50; transform: translateY(-2px); }
+  .review-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 600; margin: 2.5rem 0 1rem; color: var(--ink); padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  .review-item { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem; margin-bottom: 1rem; display: flex; gap: 1rem; align-items: flex-start; }
+  .review-icon { width: 28px; height: 28px; min-width: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; margin-top: 2px; }
+  .review-icon.ok { background: var(--success-light); color: var(--success); }
+  .review-icon.err { background: #fdf0f0; color: #c84b31; }
+  .review-q { font-size: 0.88rem; color: var(--ink); font-weight: 500; margin-bottom: 4px; line-height: 1.45; }
+  .review-ans { font-size: 0.82rem; color: var(--ink-muted); line-height: 1.4; }
+  .review-ans strong { color: var(--success); }
+  .review-ans em { color: #c84b31; font-style: normal; }
+  @media (max-width: 600px) { header { flex-wrap: wrap; } .header-stats { width: 100%; text-align: left; } .q-text { font-size: 0.95rem; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">📚</div>
+  <div>
+    <div class="header-title">El Profe Cota & Maestros Sinaloa</div>
+    <div class="header-sub">Simulador · Promoción Vertical Docente 2026</div>
+  </div>
+  <div class="header-stats">
+    <div class="stat-num" id="score-display">0</div>
+    <div class="stat-label">aciertos</div>
+  </div>
+</header>
+
+<main>
+  <div id="quiz-screen">
+    <div class="lecture-banner">
+      <div class="lecture-num">Lectura 1 de 36</div>
+      <div class="lecture-title">Implicaciones para la justicia social de la apertura de las escuelas al entorno social</div>
+      <div class="lecture-author">Bellido Cala, J. A. (2021) · Espacios en Blanco. Revista de Educación, 1(31), 10–13.</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span class="progress-label">Progreso</span>
+        <span class="progress-fraction" id="progress-fraction">Pregunta 1 de 10</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="question-card" id="question-card">
+      <div>
+        <span class="q-badge" id="q-num">Pregunta 1</span>
+        <span class="q-topic" id="q-topic"></span>
+      </div>
+      <div id="situation-wrap"></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options-list" id="options-list"></div>
+      <div class="feedback-box" id="feedback-box">
+        <div class="feedback-header" id="feedback-header"></div>
+        <div class="feedback-body" id="feedback-body"></div>
+      </div>
+      <div class="nav-row">
+        <button class="btn btn-secondary" id="btn-skip" onclick="skipQuestion()">Omitir →</button>
+        <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()">Siguiente →</button>
+        <button class="btn btn-primary" id="btn-finish" onclick="showResults()">Ver resultados →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="results-screen">
+    <div class="results-card">
+      <div class="results-score" id="results-pct">0<span>%</span></div>
+      <div class="results-label">Calificación final · Lectura 1</div>
+      <div class="results-msg" id="results-msg"></div>
+      <div class="results-sub" id="results-sub"></div>
+      <div class="results-grid">
+        <div class="stat-box"><div class="stat-box-num green" id="r-correct">0</div><div class="stat-box-label">Correctas</div></div>
+        <div class="stat-box"><div class="stat-box-num red" id="r-wrong">0</div><div class="stat-box-label">Incorrectas</div></div>
+        <div class="stat-box"><div class="stat-box-num" id="r-total">0</div><div class="stat-box-label">Total</div></div>
+      </div>
+      <button class="btn-restart" onclick="restartQuiz()">🔄 Volver a intentar</button>
+    </div>
+    <div class="review-title">Revisión de respuestas</div>
+    <div id="review-list"></div>
+  </div>
+</main>
+
+<script>
+const QUESTIONS = [
+  {
+    topic: "Justicia social",
+    situation: "La directora de una escuela primaria en una colonia de alta marginación comenta en una reunión de CTE: "Aquí los niños tienen muchas necesidades, pero lo que podemos hacer está limitado a lo que ocurre dentro del aula." Una maestra recién llegada cuestiona si ese enfoque es suficiente para garantizar la justicia social en la escuela.",
+    q: "De acuerdo con Bellido Cala (2021), ¿qué dimensión de la justicia social está siendo descuidada con esa postura directiva?",
+    opts: [
+      "La redistribución, porque no se destinan recursos económicos al alumnado vulnerable.",
+      "La representación, porque se limita la capacidad de expresión y participación de la comunidad en la vida escolar.",
+      "El reconocimiento, porque no se valoran las identidades culturales del alumnado."
+    ],
+    answer: 1,
+    why: "Según Bellido Cala, apoyándose en Fraser (2010), la representación es la dimensión de la justicia social directamente vinculada a la apertura de la escuela al entorno. Cuando la directora cierra la acción educativa al aula, niega la participación de los agentes comunitarios y consolida la injusticia social por omisión."
+  },
+  {
+    topic: "Apertura formal vs. sustantiva",
+    situation: "En una escuela de educación especial en Culiacán, el director organiza cada año una 'semana comunitaria' donde invita a padres y vecinos. Sin embargo, las decisiones pedagógicas y la planeación siguen siendo definidas exclusivamente por el equipo docente, sin ninguna participación externa real en los procesos educativos.",
+    q: "Según Bellido Cala (2021), ¿cómo se clasificaría esta forma de apertura escolar?",
+    opts: [
+      "Como una apertura sustantiva, porque se abre físicamente el espacio a la comunidad.",
+      "Como una apertura meramente formal, porque no se traduce en participación real ni en transformación de la práctica educativa.",
+      "Como una apertura pedagógica, porque involucra a las familias en actividades escolares programadas."
+    ],
+    answer: 1,
+    why: "El estudio de Bellido Cala concluye que la apertura de las escuelas al entorno ocurre en términos meramente formales: existe en el discurso y en acciones aisladas, pero no transforma la práctica educativa ni implica participación genuina de la comunidad en las decisiones del centro."
+  },
+  {
+    topic: "Resistencias docentes",
+    situation: "Durante una supervisión, un inspector observa que varios maestros de una secundaria se niegan a participar en un proyecto de vinculación con el centro de salud del barrio. Uno argumenta: "Si abrimos la escuela a todos, vamos a perder el control de lo que se enseña y cómo se enseña."",
+    q: "De acuerdo con Bellido Cala (2021), ¿qué fenómeno describe con precisión la actitud de estos docentes?",
+    opts: [
+      "Una postura pedagógica válida que protege la autonomía curricular del docente frente a presiones externas.",
+      "Un temor atávico a perder soberanía académica e institucional, que genera comportamientos evitativos hacia la apertura.",
+      "Una respuesta natural ante la falta de formación en trabajo comunitario y gestión escolar participativa."
+    ],
+    answer: 1,
+    why: "Bellido Cala identifica en su estudio que uno de los principales obstáculos para la apertura es el temor de los docentes a perder soberanía académica e institucional. Este miedo genera comportamientos evitativos que 'blindan' a la escuela, alejándola de prácticas de justicia social."
+  },
+  {
+    topic: "Alumnado vulnerable",
+    situation: "Rodrigo tiene 13 años, vive en una zona de alta violencia y trabaja por las tardes para ayudar a su familia. Su maestra reporta que dejó de entregar tareas y falta con frecuencia. La directora propone hablar con la madre para exigirle más atención a la situación escolar de su hijo.",
+    q: "Según el planteamiento de Bellido Cala (2021), ¿cuál es la lectura más adecuada de la situación de Rodrigo?",
+    opts: [
+      "El problema es de disciplina familiar y debe resolverse desde el hogar con mayor supervisión parental.",
+      "Rodrigo enfrenta el dilema que describe el autor: al no encontrar conexión entre la escuela y su realidad, opta por estrategias de supervivencia que lo llevan al abandono progresivo.",
+      "La situación refleja una falta de motivación personal que debe atenderse con apoyo psicológico individual."
+    ],
+    answer: 1,
+    why: "Bellido Cala describe este fenómeno con claridad: el alumnado más vulnerable no puede integrar los contenidos académicos con su realidad compleja. Ante esa desconexión, no es falta de voluntad ni problema familiar: es consecuencia estructural de una escuela que no se abre a su entorno y ofrece una educación descontextualizada."
+  },
+  {
+    topic: "Cultura del centro",
+    situation: "Una supervisora visita una primaria ubicada en una comunidad indígena serrana. Observa que el proyecto escolar no incorpora ninguna práctica, lengua ni conocimiento local. Los docentes consideran que 'lo que ocurre fuera de la escuela no es asunto del currículo'.",
+    q: "De acuerdo con Bellido Cala (2021), ¿qué oportunidad está perdiendo esta escuela al no vincularse con su entorno?",
+    opts: [
+      "La posibilidad de que la cultura del centro se nutra del entorno y de que la escuela contribuya a la mejora de la comunidad.",
+      "La oportunidad de gestionar más recursos económicos a través de programas de vinculación comunitaria.",
+      "La posibilidad de reducir la carga de trabajo docente delegando actividades a la propia comunidad."
+    ],
+    answer: 0,
+    why: "Bellido Cala sostiene que la cultura del centro representa, a pequeña escala, la cultura del entorno. Cuando hay un planteamiento coherente y compartido, la escuela se nutre del contexto comunitario y proyecta prácticas democráticas y equitativas hacia la sociedad. No hacerlo es una pérdida de potencial transformador."
+  },
+  {
+    topic: "Rol formativo",
+    situation: "En una reunión de CTE, el director de una escuela especial propone implementar asambleas estudiantiles mensuales, proyectos de servicio en el barrio y espacios de diálogo con la comunidad. Varios maestros se muestran escépticos y preguntan si eso realmente tiene que ver con 'educar'.",
+    q: "Con base en Bellido Cala (2021) y Antón (1998), ¿cómo justificaría el director estas iniciativas?",
+    opts: [
+      "Porque son actividades extraescolares que mejoran únicamente la imagen institucional ante la comunidad.",
+      "Porque las escuelas son nichos ecológicos donde se aprenden los hábitos de participación que construyen ciudadanía, lo cual es parte central de la educación.",
+      "Porque la normativa de la SEP obliga a las escuelas a realizar actividades de vinculación comunitaria periódicamente."
+    ],
+    answer: 1,
+    why: "Retomando a Antón (1998), Bellido Cala describe a las instituciones escolares como nichos ecológicos privilegiados donde los estudiantes aprenden a participar y ejercer una ciudadanía responsable. Esta formación no es extraescolar ni accesoria: es una labor sistemática y sistémica que da sentido a la educación más allá de la transmisión de contenidos."
+  },
+  {
+    topic: "Metodología",
+    situation: "Una investigadora educativa quiere comprender por qué los directores de escuelas urbanas marginadas no promueven la participación de las familias. Decide entrevistar a profundidad a un grupo de directores y observar sus reuniones durante varios meses, dejando que las categorías de análisis emerjan de los propios datos recogidos.",
+    q: "¿Qué enfoque metodológico utiliza esta investigadora, coincidente con el de Bellido Cala (2021)?",
+    opts: [
+      "Un enfoque cuantitativo con escala Likert para medir actitudes directivas hacia la comunidad.",
+      "Un enfoque cualitativo con Teoría Fundamentada, que construye categorías desde los datos recogidos en campo.",
+      "Un enfoque mixto que combina encuestas estadísticas con observación participante sistemática."
+    ],
+    answer: 1,
+    why: "Bellido Cala utiliza un enfoque cualitativo apoyado en la Teoría Fundamentada (Grounded Theory), cuya característica central es que las categorías de análisis emergen de los propios datos obtenidos mediante entrevistas en profundidad y observación participante, sin imponerse desde el marco teórico previo."
+  },
+  {
+    topic: "Apertura y justicia colectiva",
+    situation: "La directora de una escuela especial en Mazatlán convoca a toda la comunidad educativa —docentes, familias, personal de apoyo y representantes vecinales— para construir juntos el proyecto escolar. La meta es identificar colectivamente las desigualdades presentes y trazar acciones comunes para atenderlas.",
+    q: "Según Bellido Cala (2021), ¿qué condición fundamental está cumpliendo esta directora para que la apertura contribuya realmente a la justicia social?",
+    opts: [
+      "Está cumpliendo con el requisito legal de consultar a la comunidad antes de aprobar el proyecto escolar.",
+      "Está generando un planteamiento coherente y asumido colectivamente por todos los agentes, condición indispensable para que la apertura sea genuina y justa.",
+      "Está delegando responsabilidades pedagógicas a actores no especializados, lo que puede comprometer la calidad educativa."
+    ],
+    answer: 1,
+    why: "Bellido Cala subraya que para que la apertura trascienda lo meramente formal, es indispensable un planteamiento coherente construido y asumido por todos los agentes educativos. Solo así es posible detectar desigualdades, frenar su reproducción y proyectar prácticas equitativas hacia la comunidad."
+  },
+  {
+    topic: "Entorno y aprendizaje",
+    situation: "Una maestra de tercer grado lleva a sus alumnos al mercado municipal para estudiar fracciones con precios reales, entrevistar a comerciantes sobre sus saberes matemáticos y elaborar un mapa del barrio. Al regresar, los niños muestran mayor comprensión del tema que en clases convencionales.",
+    q: "De acuerdo con Bellido Cala (2021), apoyándose en Martínez-Odría y Jiménez-Abad, ¿qué explica el mayor aprendizaje en esta experiencia?",
+    opts: [
+      "Que los métodos activos son siempre superiores a la enseñanza directa, sin importar el contexto.",
+      "Que el entorno enriquece el proceso educativo a través de interacciones sociales, emocionales y afectivas que el aula por sí sola no puede generar.",
+      "Que los alumnos aprenden mejor cuando tienen libertad total para moverse sin restricciones curriculares."
+    ],
+    answer: 1,
+    why: "Bellido Cala, apoyándose en Martínez-Odría y Jiménez-Abad, plantea que lo que más enriquece el aprendizaje no son los materiales ni los métodos, sino las interacciones sociales, emocionales y afectivas que se generan en contextos reales. Limitar la educación al aula empobrece severamente ese potencial."
+  },
+  {
+    topic: "Apertura individual vs. colectiva",
+    situation: "En una escuela primaria, la directora permite que cada docente decida individualmente si quiere vincularse con organizaciones del entorno. Algunos maestros desarrollan proyectos comunitarios mientras otros permanecen completamente cerrados. La directora considera que así respeta la autonomía profesional de cada quien.",
+    q: "Desde la perspectiva de Bellido Cala (2021), ¿qué problema tiene este modelo de apertura opcional e individual?",
+    opts: [
+      "Ninguno, porque la autonomía docente es un valor fundamental que debe preservarse en toda decisión pedagógica.",
+      "Que sin un proceso construido entre todos, la apertura se convierte en una mera adición de voluntades individuales y no en una integración real que transforme a la escuela.",
+      "Que genera competencia entre docentes, afectando el ambiente laboral del colectivo escolar."
+    ],
+    answer: 1,
+    why: "Bellido Cala advierte que la apertura al entorno no puede depender de decisiones individuales. Para ser genuina y justa, debe construirse colectivamente: el resultado debe ser una integración de voluntades y no un sumatorio donde solo algunos participan. La apertura fragmentada reproduce las desigualdades en lugar de combatirlas."
+  }
+];
+
+const LETTERS = ['A', 'B', 'C'];
+let current = 0, score = 0, results = [], shuffled = [];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function init() {
+  shuffled = shuffle(QUESTIONS);
+  current = 0; score = 0; results = [];
+  document.getElementById('score-display').textContent = '0';
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = shuffled[current];
+  const total = shuffled.length;
+  document.getElementById('progress-fraction').textContent = `Pregunta ${current + 1} de ${total}`;
+  document.getElementById('progress-fill').style.width = `${(current / total) * 100}%`;
+  document.getElementById('q-num').textContent = `Pregunta ${current + 1}`;
+  document.getElementById('q-topic').textContent = q.topic;
+  const sw = document.getElementById('situation-wrap');
+  sw.innerHTML = q.situation ? `<div class="situation-box"><span class="situation-label">Situación</span>${q.situation}</div>` : '';
+  document.getElementById('q-text').textContent = q.q;
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box'; fb.style.display = 'none';
+  const list = document.getElementById('options-list');
+  list.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${LETTERS[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    list.appendChild(btn);
+  });
+  document.getElementById('btn-skip').classList.remove('visible');
+  document.getElementById('btn-next').classList.remove('visible');
+  document.getElementById('btn-finish').classList.remove('visible');
+  if (current < total - 1) document.getElementById('btn-skip').classList.add('visible');
+  const card = document.getElementById('question-card');
+  card.style.animation = 'none'; card.offsetHeight; card.style.animation = 'slideIn 0.35s ease';
+}
+
+function selectAnswer(idx) {
+  const q = shuffled[current];
+  const correct = (idx === q.answer);
+  if (correct) score++;
+  results.push({ correct, userIdx: idx, correctIdx: q.answer, q });
+  document.getElementById('score-display').textContent = score;
+  document.querySelectorAll('.option-btn').forEach((b, i) => {
+    b.disabled = true;
+    if (i === idx && correct)        b.classList.add('selected-correct');
+    if (i === idx && !correct)       b.classList.add('selected-wrong');
+    if (i === q.answer && !correct)  b.classList.add('show-correct');
+    if (i !== idx && i !== q.answer) b.classList.add('dimmed');
+  });
+  const fb = document.getElementById('feedback-box');
+  const fh = document.getElementById('feedback-header');
+  document.getElementById('feedback-body').textContent = q.why;
+  if (correct) { fb.className = 'feedback-box correct-fb'; fh.className = 'feedback-header correct-h'; fh.innerHTML = '✓ ¡Correcto!'; }
+  else { fb.className = 'feedback-box wrong-fb'; fh.className = 'feedback-header wrong-h'; fh.innerHTML = `✗ Incorrecto — La correcta es la opción ${LETTERS[q.answer]}`; }
+  fb.style.display = 'block';
+  document.getElementById('btn-skip').classList.remove('visible');
+  const isLast = current === shuffled.length - 1;
+  if (!isLast) document.getElementById('btn-next').classList.add('visible');
+  else document.getElementById('btn-finish').classList.add('visible');
+}
+
+function skipQuestion() {
+  results.push({ correct: null, userIdx: -1, correctIdx: shuffled[current].answer, q: shuffled[current] });
+  nextQuestion();
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= shuffled.length) { showResults(); return; }
+  renderQuestion();
+}
+
+function showResults() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  const rs = document.getElementById('results-screen');
+  rs.style.display = 'block';
+  const total = shuffled.length;
+  const pct = Math.round((score / total) * 100);
+  const wrong = results.filter(r => r.correct === false).length;
+  document.getElementById('results-pct').innerHTML = `${pct}<span>%</span>`;
+  document.getElementById('r-correct').textContent = score;
+  document.getElementById('r-wrong').textContent = wrong;
+  document.getElementById('r-total').textContent = total;
+  let msg, sub;
+  if (pct >= 90)      { msg = '¡Dominio excelente de la lectura!';  sub = 'Aplicas con solidez los conceptos de Bellido Cala a situaciones reales. ¡Listo para el examen en este tema!'; }
+  else if (pct >= 70) { msg = 'Buen nivel, sigue adelante.';         sub = 'Comprendes los puntos centrales. Repasa las situaciones donde fallaste para afianzar tu criterio.'; }
+  else if (pct >= 50) { msg = 'Vas por buen camino.';                sub = 'Hay áreas de oportunidad. Te recomendamos releer el artículo y volver a intentarlo.'; }
+  else                 { msg = 'Necesitas repasar esta lectura.';     sub = 'Los conceptos de este artículo son fundamentales. Vuelve a la lectura y regresa cuando estés listo.'; }
+  document.getElementById('results-msg').textContent = msg;
+  document.getElementById('results-sub').textContent = sub;
+  const reviewList = document.getElementById('review-list');
+  reviewList.innerHTML = '';
+  results.forEach((r, i) => {
+    if (r.correct === null) return;
+    const div = document.createElement('div');
+    div.className = 'review-item';
+    const icon = r.correct ? '<div class="review-icon ok">✓</div>' : '<div class="review-icon err">✗</div>';
+    const ans = r.correct
+      ? `<div class="review-ans">Tu respuesta: <strong>${LETTERS[r.userIdx]}. ${r.q.opts[r.userIdx]}</strong></div>`
+      : `<div class="review-ans">Tu respuesta: <em>${r.userIdx >= 0 ? LETTERS[r.userIdx] + '. ' + r.q.opts[r.userIdx] : '—'}</em> &nbsp;·&nbsp; Correcta: <strong>${LETTERS[r.correctIdx]}. ${r.q.opts[r.correctIdx]}</strong></div>`;
+    div.innerHTML = `${icon}<div><div class="review-q">${i + 1}. ${r.q.q}</div>${ans}</div>`;
+    reviewList.appendChild(div);
+  });
+  rs.scrollIntoView({ behavior: 'smooth' });
+}
+
+function restartQuiz() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(init, 300);
+}
+
+init();
+</script>
+</body>
+</html>
